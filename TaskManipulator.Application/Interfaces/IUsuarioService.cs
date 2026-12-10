@@ -1,0 +1,20 @@
+﻿using TaskManipulator.Application.DTO;
+using TaskManipulator.Domain.Entities;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TaskManipulator.Application.Interfaces
+{
+    public interface IUsuarioService
+    {
+        IList<UsuarioDTO> GetAll(Expression<Func<UsuarioDTO, bool>> predicate = null);
+        UsuarioDTO Get(Expression<Func<UsuarioDTO, bool>> predicate);
+        void Post(UsuarioDTO entity);
+        //void Put(UsuarioDTO entity);
+        //void Delete(Usuario entity);
+    }
+}

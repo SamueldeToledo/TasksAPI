@@ -1,0 +1,6 @@
+@TaskManipulator.Api_HostAddress = http://localhost:5199
+
+GET {{TaskManipulator.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
