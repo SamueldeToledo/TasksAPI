@@ -52,25 +52,6 @@ namespace TaskManipulator.Api.Controllers
 
             return !string.IsNullOrEmpty(token.Nome) ? Ok(token) : BadRequest("Nome ou senha incorretos.");
         }
-
-        //[Authorize]
-        //[HttpDelete("Delete a user")]
-        //public ActionResult Delete([Required][FromQuery] Usuario entity)
-        //{
-        //    _service.Delete(entity);
-        //    return Ok();
-        //}
-
-        //[Authorize]
-        //[HttpPut]
-        //public ActionResult Put(UsuarioDTO entity)
-        //{
-        //    if (entity.Id == null || entity.Id == 0)
-        //        return BadRequest("É necessario ser informado o id do usuario!!!");
-
-        //    _service.Put(entity);
-        //    return Ok();
-        //}
     }
 }
 
