@@ -20,16 +20,6 @@ namespace TaskManipulator.Application.Service
             _configuration = configuration;
         }
 
-        public UsuarioDTO Get(Expression<Func<UsuarioDTO, bool>> predicate)
-        {
-            throw new NotImplementedException();
-        }
-
-        public IList<UsuarioDTO> GetAll(Expression<Func<UsuarioDTO, bool>> predicate = null)
-        {
-            throw new NotImplementedException();
-        }
-
         public void Post(UsuarioDTO entity)
         {
             var user = _context.Get(c => c.Nome == entity.Nome);
