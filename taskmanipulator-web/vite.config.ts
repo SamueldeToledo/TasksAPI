@@ -6,7 +6,7 @@ const apiProxy = {
   '/api': {
     target: apiTarget,
     changeOrigin: true,
-     secure: false,
+    secure: false,
   },
 }
 

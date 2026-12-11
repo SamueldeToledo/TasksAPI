@@ -37,7 +37,7 @@ Navegador (Vue)
 Vite em http://localhost:5173
    │ proxy de desenvolvimento
    ▼
-API .NET em http://localhost:5199
+API .NET em https://localhost:7241
    │ EF Core
    ▼
 SQL Server local
@@ -64,7 +64,7 @@ Abra dois terminais.
 
 ~~~powershell
 Set-Location 'C:\Projects\C#\TasksAPI'
-dotnet run --project .\TaskManipulator.Api\TaskManipulator.Api.csproj --launch-profile http
+dotnet run --project .\TaskManipulator.Api\TaskManipulator.Api.csproj --launch-profile https
 ~~~
 
 2. Inicie o front em outro terminal:
@@ -75,7 +75,7 @@ npm.cmd install
 npm.cmd run dev
 ~~~
 
-Abra http://localhost:5173. O proxy do Vite envia chamadas /api para http://localhost:5199. Isso evita configurar CORS para chamadas locais.
+Abra http://localhost:5173. O proxy do Vite envia chamadas /api para https://localhost:7241. Isso evita configurar CORS para chamadas locais.
 
 Se a API usar outra porta, defina VITE_API_PROXY_TARGET antes de iniciar o Vite, por exemplo http://localhost:6000.
 
