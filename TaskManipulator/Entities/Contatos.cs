@@ -12,9 +12,7 @@ namespace TaskManipulator.Domain.Entities
         public string Nome { get; set; }
         public string Email { get; set; }
         public string Telefone { get; set; }
-        [JsonIgnore]
         public DateTime DatCri { get; set; }
-        [JsonIgnore]
         public DateTime DatAlt { get; set; }
     }
 }
