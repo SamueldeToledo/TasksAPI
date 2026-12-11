@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import {
   ApiError,
   clearSession,
   createContact,
-  deleteContact,
+  deleteContact as apiDeleteContact,
   getStoredUser,
   getToken,
   listContacts,
@@ -13,7 +13,12 @@ import {
   saveSession,
   updateContact,
 } from './services/api'
-import type { Contact, ContactPage, ContactPayload } from './types/contact'
+import ContactDialog from './components/ContactDialog.vue'
+import ContactFilters from './components/ContactFilters.vue'
+import ContactsTable from './components/ContactsTable.vue'
+import PaginationControls from './components/PaginationControls.vue'
+import type { ContactPageChange } from './components/PaginationControls.vue'
+import type { Contact, ContactPage, ContactPayload, ContactUpdate } from './types/contact'
 
 const token = ref(getToken())
 const currentUser = ref(getStoredUser())
@@ -31,15 +36,10 @@ const loading = ref(false)
 const dashboardError = ref('')
 
 const modalOpen = ref(false)
+const selectedContact = ref<Contact | null>(null)
 const savingContact = ref(false)
 const deletingId = ref<number | null>(null)
-const formError = ref('')
-const contactForm = reactive({
-  id: null as number | null,
-  nome: '',
-  email: '',
-  telefone: '',
-})
+const contactFormError = ref('')
 
 const toastMessage = ref('')
 let toastTimer = 0
@@ -47,7 +47,9 @@ let toastTimer = 0
 const contacts = computed(() => pageResult.value?.items ?? [])
 const totalCount = computed(() => pageResult.value?.totalCount ?? 0)
 const totalPages = computed(() => Math.max(pageResult.value?.totalPages ?? 0, 1))
-const isEditing = computed(() => contactForm.id !== null)
+const hasActiveFilters = computed(() =>
+  Boolean(filters.nome.trim() || filters.email.trim() || filters.telefone.trim()),
+)
 
 function errorText(error: unknown): string {
   return error instanceof Error
@@ -112,81 +114,54 @@ function clearFilters(): void {
   void loadContacts(1)
 }
 
-function changePageSize(): void {
-  void loadContacts(1)
+function updateFilters(next: { nome: string; email: string; telefone: string }): void {
+  filters.nome = next.nome
+  filters.email = next.email
+  filters.telefone = next.telefone
+}
+
+function handlePageChange(change: ContactPageChange): void {
+  pageSize.value = change.pageSize
+  void loadContacts(change.page)
 }
 
 function openCreateModal(): void {
-  contactForm.id = null
-  contactForm.nome = ''
-  contactForm.email = ''
-  contactForm.telefone = ''
-  formError.value = ''
+  selectedContact.value = null
+  contactFormError.value = ''
   modalOpen.value = true
 }
 
 function openEditModal(contact: Contact): void {
-  contactForm.id = contact.id
-  contactForm.nome = contact.nome
-  contactForm.email = contact.email
-  contactForm.telefone = contact.telefone
-  formError.value = ''
+  selectedContact.value = contact
+  contactFormError.value = ''
   modalOpen.value = true
 }
 
 function closeModal(): void {
   if (savingContact.value) return
   modalOpen.value = false
-  formError.value = ''
+  contactFormError.value = ''
 }
 
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-}
-
-function isValidBrazilianPhone(phone: string): boolean {
-  return /^(?:\+?55\s?)?\(?[1-9]\d\)?\s?(?:9\d{4}|[2-5]\d{3})-?\d{4}$/.test(phone)
-}
-
-async function saveContact(): Promise<void> {
-  const nome = contactForm.nome.trim()
-  const email = contactForm.email.trim()
-  const telefone = contactForm.telefone.trim()
-
-  if (!nome || !email || !telefone) {
-    formError.value = 'Preencha nome, e-mail e telefone.'
-    return
-  }
-  if (!isValidEmail(email)) {
-    formError.value = 'Digite um e-mail válido.'
-    return
-  }
-  if (!isValidBrazilianPhone(telefone)) {
-    formError.value = 'Use um telefone brasileiro válido, por exemplo (11) 91234-5678.'
-    return
-  }
-
+async function saveContact(payload: ContactPayload | ContactUpdate): Promise<void> {
   savingContact.value = true
-  formError.value = ''
+  contactFormError.value = ''
 
   try {
-    if (contactForm.id === null) {
-      await createContact({ nome, email, telefone } satisfies ContactPayload)
-      const nextPage = Math.max(
-        1,
-        Math.ceil((totalCount.value + 1) / pageSize.value),
-      )
-      modalOpen.value = false
-      await loadContacts(nextPage)
-      showToast('Contato cadastrado com sucesso.')
-    } else {
-      await updateContact({ id: contactForm.id, nome, email, telefone })
+    if ('id' in payload) {
+      await updateContact(payload)
       modalOpen.value = false
       await loadContacts(currentPage.value)
       showToast('Contato atualizado com sucesso.')
+    } else {
+      await createContact(payload)
+      const nextPage = Math.max(1, Math.ceil((totalCount.value + 1) / pageSize.value))
+      modalOpen.value = false
+      await loadContacts(nextPage)
+      showToast('Contato cadastrado com sucesso.')
     }
   } catch (error) {
-    formError.value = errorText(error)
+    contactFormError.value = errorText(error)
   } finally {
     savingContact.value = false
   }
@@ -199,7 +174,7 @@ async function removeContact(contact: Contact): Promise<void> {
   dashboardError.value = ''
 
   try {
-    await deleteContact(contact.id)
+    await apiDeleteContact(contact.id)
     const nextPage =
       contacts.value.length === 1 && currentPage.value > 1
         ? currentPage.value - 1
@@ -221,17 +196,6 @@ function initials(name: string): string {
     .map((part) => part.charAt(0))
     .join('')
     .toUpperCase()
-}
-
-function avatarTone(id: number): string {
-  return 'tone-' + (id % 4)
-}
-
-function formatDate(value?: string | null): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('pt-BR').format(date)
 }
 
 async function submitAuth(): Promise<void> {
@@ -284,6 +248,10 @@ async function submitAuth(): Promise<void> {
 onMounted(() => {
   if (token.value) void loadContacts(1)
 })
+
+onUnmounted(() => {
+  window.clearTimeout(toastTimer)
+})
 </script>
 
 <template>
@@ -322,14 +290,12 @@ onMounted(() => {
           <label class="field">
             <span>Nome de usuário</span>
             <span class="input-wrap">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5"></path></svg>
               <input v-model.trim="authForm.nome" autocomplete="username" placeholder="Seu nome" required />
             </span>
           </label>
           <label class="field">
             <span>Senha</span>
             <span class="input-wrap">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
               <input v-model="authForm.senha" type="password" :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'" placeholder="Sua senha" required />
             </span>
           </label>
@@ -353,15 +319,13 @@ onMounted(() => {
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="sidebar-nav" aria-label="Navegação principal">
         <div class="nav-item nav-item-active">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 20c.4-3.2 2.2-4.8 5.5-4.8 1.5 0 2.7.3 3.6.9M16 8h5M16 12h5M16 16h5"></path></svg>
+          <span aria-hidden="true">◎</span>
           <span>Contatos</span><span class="nav-count">{{ totalCount }}</span>
         </div>
       </nav>
       <div class="sidebar-bottom">
         <div class="local-status"><span class="status-dot"></span><span><strong>Ambiente local</strong><small>API de desenvolvimento</small></span></div>
-        <button class="logout-button" type="button" @click="signOut()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"></path></svg>Sair da conta
-        </button>
+        <button class="logout-button" type="button" @click="signOut()">Sair da conta</button>
       </div>
     </aside>
 
@@ -371,100 +335,82 @@ onMounted(() => {
         <div class="user-menu">
           <div class="user-avatar">{{ initials(currentUser || 'U') }}</div>
           <div class="user-copy"><strong>{{ currentUser || 'Usuário' }}</strong><span>Administrador</span></div>
-          <button class="logout-mobile" type="button" title="Sair" aria-label="Sair da conta" @click="signOut()">↗</button>
+          <button class="logout-mobile" type="button" title="Sair" aria-label="Sair da conta" @click="signOut()">Sair</button>
         </div>
       </header>
 
       <section class="page-intro">
-        <div><p class="eyebrow">SEU ESPAÇO DE RELACIONAMENTO</p><h1>Seus contatos<span>.</span></h1><p class="page-subtitle">Tudo importante sobre as pessoas da sua rede, em um só lugar.</p></div>
-        <button class="button button-primary add-button" type="button" @click="openCreateModal">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Novo contato
-        </button>
+        <div>
+          <p class="eyebrow">SEU ESPAÇO DE RELACIONAMENTO</p>
+          <h1>Seus contatos<span>.</span></h1>
+          <p class="page-subtitle">Tudo importante sobre as pessoas da sua rede, em um só lugar.</p>
+        </div>
+        <button class="button button-primary add-button" type="button" @click="openCreateModal">+ Novo contato</button>
       </section>
 
       <section class="metrics-grid" aria-label="Resumo dos contatos">
         <article class="metric-card">
-          <div class="metric-topline"><span class="metric-icon metric-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 20c.4-3.2 2.2-4.8 5.5-4.8 3.2 0 5 1.6 5.5 4.8M17 8h4M17 12h4"></path></svg></span><span class="metric-label">TOTAL CADASTRADO</span></div>
+          <div class="metric-topline"><span class="metric-icon metric-icon-green">◎</span><span class="metric-label">TOTAL CADASTRADO</span></div>
           <strong class="metric-value">{{ totalCount }}</strong><span class="metric-caption">contatos encontrados</span>
         </article>
         <article class="metric-card">
-          <div class="metric-topline"><span class="metric-icon metric-icon-lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 9h8M8 13h5"></path></svg></span><span class="metric-label">NESTA PÁGINA</span></div>
+          <div class="metric-topline"><span class="metric-icon metric-icon-lilac">▤</span><span class="metric-label">NESTA PÁGINA</span></div>
           <strong class="metric-value">{{ contacts.length }}</strong><span class="metric-caption">registros exibidos</span>
         </article>
         <article class="metric-card metric-card-page">
-          <div class="metric-topline"><span class="metric-icon metric-icon-peach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6M9 12h6M9 15h3"></path></svg></span><span class="metric-label">PÁGINA ATUAL</span></div>
+          <div class="metric-topline"><span class="metric-icon metric-icon-peach">▤</span><span class="metric-label">PÁGINA ATUAL</span></div>
           <strong class="metric-value">{{ currentPage }} <small>de {{ totalPages }}</small></strong><span class="metric-caption">consulta paginada no servidor</span>
         </article>
       </section>
 
-      <section class="filter-card">
-        <div class="filter-heading"><div><h2>Encontre alguém</h2><p>Filtre sua lista por nome, e-mail ou telefone.</p></div><button class="text-button clear-button" type="button" @click="clearFilters">Limpar filtros</button></div>
-        <form class="filter-form" @submit.prevent="searchContacts">
-          <label class="filter-field"><span>Nome</span><input v-model.trim="filters.nome" placeholder="Ex.: Ana Costa" /></label>
-          <label class="filter-field"><span>E-mail</span><input v-model.trim="filters.email" inputmode="email" placeholder="nome@empresa.com" /></label>
-          <label class="filter-field"><span>Telefone</span><input v-model.trim="filters.telefone" type="tel" placeholder="(11) 91234-5678" /></label>
-          <button class="button button-dark search-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>Buscar</button>
-        </form>
-      </section>
+      <ContactFilters
+        :model-value="filters"
+        @search="searchContacts"
+        @clear="clearFilters"
+        @update:model-value="updateFilters"
+      />
 
       <section class="contacts-section">
         <div class="section-heading">
           <div><p class="eyebrow">SUA LISTA</p><h2>Contatos <span class="count-pill">{{ totalCount }}</span></h2></div>
-          <label class="page-size"><span>Exibir</span><select v-model.number="pageSize" @change="changePageSize"><option :value="10">10</option><option :value="20">20</option><option :value="50">50</option></select><span>por página</span></label>
         </div>
 
-        <div v-if="dashboardError" class="dashboard-alert" role="alert"><span>{{ dashboardError }}</span><button type="button" class="text-button" @click="loadContacts(currentPage)">Tentar novamente</button></div>
-        <div class="table-card">
-          <div v-if="loading" class="empty-state"><span class="loader"></span><strong>Buscando contatos...</strong><p>Aguarde enquanto consultamos a API.</p></div>
-          <div v-else-if="contacts.length === 0" class="empty-state">
-            <span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 20c.4-3.2 2.2-4.8 5.5-4.8M16 8h5M16 12h5"></path></svg></span>
-            <strong>{{ totalCount === 0 ? 'Sua lista começa aqui' : 'Nenhum resultado encontrado' }}</strong>
-            <p>{{ totalCount === 0 ? 'Cadastre o primeiro contato ou ajuste seus filtros.' : 'Tente outro nome, e-mail ou telefone.' }}</p>
-            <button v-if="totalCount === 0" class="button button-primary" type="button" @click="openCreateModal">Cadastrar contato</button>
-            <button v-else class="text-button" type="button" @click="clearFilters">Limpar busca</button>
-          </div>
-          <div v-else class="table-scroll">
-            <table>
-              <thead><tr><th>CONTATO</th><th>TELEFONE</th><th>CADASTRADO EM</th><th class="actions-heading">AÇÕES</th></tr></thead>
-              <tbody>
-                <tr v-for="contact in contacts" :key="contact.id">
-                  <td><div class="contact-cell"><span class="contact-avatar" :class="avatarTone(contact.id)">{{ initials(contact.nome) }}</span><span class="contact-details"><strong>{{ contact.nome }}</strong><small>{{ contact.email }}</small></span></div></td>
-                  <td class="phone-cell">{{ contact.telefone }}</td><td class="date-cell">{{ formatDate(contact.datCri) }}</td>
-                  <td><div class="row-actions">
-                    <button class="icon-button" type="button" title="Editar" aria-label="Editar contato" @click="openEditModal(contact)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5Z"></path><path d="m13.8 6.7 3.5 3.5"></path></svg></button>
-                    <button class="icon-button icon-button-danger" type="button" title="Excluir" aria-label="Excluir contato" :disabled="deletingId === contact.id" @click="removeContact(contact)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9 7V4.5h6V7M7 7l.8 13h8.4L17 7M10 10.5v6M14 10.5v6"></path></svg></button>
-                  </div></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <footer v-if="!loading && totalCount > 0" class="table-footer">
-            <span>Mostrando <strong>{{ contacts.length }}</strong> de <strong>{{ totalCount }}</strong> contatos</span>
-            <div class="pagination">
-              <button class="pagination-button" type="button" :disabled="!pageResult?.hasPreviousPage || loading" aria-label="Página anterior" @click="loadContacts(currentPage - 1)">‹</button>
-              <span>Página <strong>{{ currentPage }}</strong> de <strong>{{ totalPages }}</strong></span>
-              <button class="pagination-button" type="button" :disabled="!pageResult?.hasNextPage || loading" aria-label="Próxima página" @click="loadContacts(currentPage + 1)">›</button>
-            </div>
-          </footer>
+        <div v-if="dashboardError" class="dashboard-alert" role="alert">
+          <span>{{ dashboardError }}</span>
+          <button type="button" class="text-button" @click="loadContacts(currentPage)">Tentar novamente</button>
         </div>
+
+        <ContactsTable
+          :contacts="contacts"
+          :loading="loading"
+          :has-filters="hasActiveFilters"
+          @create="openCreateModal"
+          @clear-filters="clearFilters"
+          @edit="openEditModal"
+          @remove="removeContact"
+        />
+        <PaginationControls
+          v-if="!loading && totalCount > 0"
+          :current-page="currentPage"
+          :page-size="pageSize"
+          :total-count="totalCount"
+          @change="handlePageChange"
+        />
         <p class="api-caption"><span class="status-dot"></span>Dados consultados em tempo real na API local</p>
       </section>
     </main>
 
-    <Transition name="toast"><div v-if="toastMessage" class="toast-message" role="status"><span class="toast-check">✓</span>{{ toastMessage }}</div></Transition>
-    <Transition name="modal">
-      <div v-if="modalOpen" class="modal-backdrop" @click.self="closeModal">
-        <section class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-          <header class="modal-header"><div><p class="eyebrow">{{ isEditing ? 'ATUALIZE OS DADOS' : 'NOVO REGISTRO' }}</p><h2 id="modal-title">{{ isEditing ? 'Editar contato' : 'Adicionar contato' }}</h2></div><button class="icon-button modal-close" type="button" aria-label="Fechar" @click="closeModal">×</button></header>
-          <form class="contact-form" @submit.prevent="saveContact">
-            <label class="field"><span>Nome completo</span><input v-model.trim="contactForm.nome" placeholder="Ex.: Ana Costa" autocomplete="name" required /></label>
-            <label class="field"><span>E-mail</span><input v-model.trim="contactForm.email" type="email" placeholder="ana@empresa.com" autocomplete="email" required /></label>
-            <label class="field"><span>Telefone</span><input v-model.trim="contactForm.telefone" type="tel" placeholder="(11) 91234-5678" autocomplete="tel" required /></label>
-            <p v-if="formError" class="feedback feedback-error" role="alert">{{ formError }}</p>
-            <footer class="modal-actions"><button class="button button-light" type="button" :disabled="savingContact" @click="closeModal">Cancelar</button><button class="button button-primary" type="submit" :disabled="savingContact">{{ savingContact ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Cadastrar contato' }}</button></footer>
-          </form>
-        </section>
-      </div>
+    <Transition name="toast">
+      <div v-if="toastMessage" class="toast-message" role="status"><span class="toast-check">✓</span>{{ toastMessage }}</div>
     </Transition>
+
+    <ContactDialog
+      :visible="modalOpen"
+      :contact="selectedContact"
+      :saving="savingContact"
+      :server-error="contactFormError"
+      @close="closeModal"
+      @save="saveContact"
+    />
   </div>
 </template>

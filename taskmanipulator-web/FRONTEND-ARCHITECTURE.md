@@ -2,89 +2,89 @@
 
 ## Objetivo
 
-Interface web para autenticar usuários e gerenciar contatos pela API local do TaskManipulator. A implementação foi mantida direta: uma tela principal, um serviço HTTP e tipos compartilhados, sem biblioteca de componentes ou gerenciamento global de estado.
+Aplicação Vue para autenticar usuários e gerenciar contatos por meio da API TaskManipulator. A tela foi dividida entre componentes de apresentação e o componente raiz, que coordena chamadas à API e o estado da sessão.
 
 ## Tecnologias
 
-- Vue 3 com Composition API e componentes de arquivo único.
-- TypeScript para os contratos da API e os estados da interface.
-- Vite para desenvolvimento e build.
-- CSS próprio, responsivo, sem dependência de kit visual.
+- Vue 3 com Composition API e TypeScript.
+- PrimeVue com tema Aura para controles de formulário, tabela, diálogo e paginação.
+- Vite para build e execução local.
 - Fetch API para chamadas HTTP.
+- CSS próprio para o layout responsivo da aplicação.
 
 ## Organização
 
 ~~~text
 taskmanipulator-web/
 ├── src/
-│   ├── App.vue                 # Acesso, listagem, filtros e operações de contato
-│   ├── main.ts                 # Inicialização do Vue e estilos globais
-│   ├── style.css               # Layout, componentes e responsividade
+│   ├── components/
+│   │   ├── ContactDialog.vue       # Formulário reutilizável de criação e edição
+│   │   ├── ContactFilters.vue      # Filtros de nome, e-mail e telefone
+│   │   ├── ContactsTable.vue       # Tabela e ações de cada contato
+│   │   └── PaginationControls.vue  # Paginação e tamanho da página
 │   ├── services/
-│   │   └── api.ts              # Fetch, erros, sessão e endpoints
-│   └── types/
-│       └── contact.ts          # Tipos de contato, autenticação e paginação
-├── vite.config.ts              # Proxy local para a API .NET
-└── FRONTEND-ARCHITECTURE.md    # Este documento
+│   │   └── api.ts                  # Fetch, erros, sessão e endpoints
+│   ├── types/
+│   │   └── contact.ts              # Tipos de contato, autenticação e paginação
+│   ├── App.vue                     # Sessão, estado da página e coordenação dos componentes
+│   ├── main.ts                     # Inicialização do Vue e configuração PrimeVue
+│   └── style.css                   # Layout, componentes e responsividade
+├── vite.config.ts                  # Proxy local para a API .NET
+└── FRONTEND-ARCHITECTURE.md        # Este documento
 ~~~
 
-## Fluxo de dados
+## Responsabilidades dos componentes
+
+- ContactDialog contém a validação do formulário e emite os dados para criar ou atualizar um contato.
+- ContactFilters controla os campos de pesquisa e emite alterações, busca e limpeza de filtros.
+- ContactsTable exibe estados carregando/vazio, os contatos e ações de criar, editar e excluir.
+- PaginationControls exibe a paginação do servidor e emite a página e o tamanho solicitados.
+- App.vue coordena autenticação, chamadas do serviço HTTP, estado da lista e notificações.
+
+Os componentes recebem dados por props e comunicam ações por eventos. Assim, a interface pode ser dividida sem mover as regras de integração com a API para dentro de cada componente.
+
+## Fluxo
 
 ~~~text
-Navegador (Vue)
-   │ solicita /api/...
-   ▼
-Vite em http://localhost:5173
-   │ proxy de desenvolvimento
-   ▼
-API .NET em https://localhost:7241
-   │ EF Core
-   ▼
-SQL Server local
+App.vue
+  ├── ContactFilters ─────── emite filtros e busca
+  ├── ContactsTable ──────── emite criar, editar e excluir
+  ├── PaginationControls ─── emite página e tamanho
+  └── ContactDialog ──────── valida e emite dados do contato
+           │
+           ▼
+       services/api.ts
+           │ /api/...
+           ▼
+       Proxy do Vite
+           │
+           ▼
+       API .NET / SQL Server
 ~~~
-
-A página chama funções de src/services/api.ts. O serviço HTTP interpreta erros, envia o token JWT nas rotas protegidas e converte os dados para os tipos da API. A listagem envia filtros e paginação para o servidor; o navegador recebe apenas a página solicitada.
-
-## Rotas usadas
-
-- POST /api/Authentication/register — criar usuário.
-- POST /api/Authentication/login — autenticar e receber o JWT.
-- GET /api/Contatos?pageNumber=1&pageSize=10&nome=...&email=...&telefone=... — listar, filtrar e paginar contatos.
-- POST /api/Contatos — cadastrar contato.
-- PUT /api/Contatos — atualizar contato pelo ID.
-- DELETE /api/Contatos — remover contato enviando { "id": 1 } no corpo.
-
-As operações de contatos enviam Authorization: Bearer <token>. Rotas, nomes dos campos e formato da resposta paginada acompanham os controllers e DTOs atuais da API.
 
 ## Execução local
 
-Abra dois terminais.
-
-1. Inicie a API usando o perfil HTTP:
+Inicie a API com o perfil HTTPS na raiz do repositório:
 
 ~~~powershell
-Set-Location 'C:\Projects\C#\TasksAPI'
 dotnet run --project .\TaskManipulator.Api\TaskManipulator.Api.csproj --launch-profile https
 ~~~
 
-2. Inicie o front em outro terminal:
+Em outro terminal, na pasta taskmanipulator-web:
 
 ~~~powershell
-Set-Location 'C:\Projects\C#\TasksAPI\taskmanipulator-web'
 npm.cmd install
 npm.cmd run dev
 ~~~
 
-Abra http://localhost:5173. O proxy do Vite envia chamadas /api para https://localhost:7241. Isso evita configurar CORS para chamadas locais.
+A interface fica disponível em http://localhost:5173. O proxy local encaminha /api para https://localhost:7241; secure: false é usado somente para aceitar o certificado de desenvolvimento local.
 
-Se a API usar outra porta, defina VITE_API_PROXY_TARGET antes de iniciar o Vite, por exemplo http://localhost:6000.
+O script dev compila e serve a prévia estática por causa do caractere # no caminho atual. Para usar o servidor Vite com atualização automática, mantenha o repositório em um caminho sem esse caractere.
 
 ## Sessão e segurança
 
-O token JWT e o nome do usuário ficam em localStorage para manter a sessão após atualizar a página. O token é enviado no cabeçalho de autorização às rotas protegidas. A chave de assinatura JWT e o pepper permanecem no backend e não são enviados ao navegador.
+O token JWT e o nome do usuário ficam em localStorage para manter a sessão após atualizar a página. O token é enviado no cabeçalho Authorization às rotas protegidas. A chave JWT e o pepper permanecem no backend e não são enviados ao navegador.
 
-O armazenamento no navegador é uma escolha simples para este projeto de demonstração local. Em produção, a estratégia de autenticação e armazenamento deve ser adequada ao ambiente.
+## Transparência
 
-## Observação sobre o caminho
-
-O caminho atual inclui # em C:\Projects\C#\TasksAPI. O servidor de desenvolvimento padrão do Vite pode falhar nesse caminho ao resolver módulos. Para manter o repositório no local atual, o comando npm.cmd run dev compila e serve a versão estática pela prévia do Vite; alterações no código exigem novo build. Para usar o servidor Vite com atualização automática, mova ou clone o repositório para um caminho sem #, como C:\Projects\TasksAPI.
+O front-end foi construído com auxílio de inteligência artificial (IA).

@@ -41,7 +41,7 @@ public class ContatosController : ControllerBase
         bool emailValido = Regex.IsMatch(entity.Email ?? string.Empty, emailRegex);
         bool telefoneValido = Regex.IsMatch(entity.Telefone ?? string.Empty, telefoneRegex);
 
-        if (string.IsNullOrEmpty(entity.Nome))
+        if (string.IsNullOrWhiteSpace(entity.Nome))
             return BadRequest("O nome do contato não foi informado.");
 
         if (!emailValido)

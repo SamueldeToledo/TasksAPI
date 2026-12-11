@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -24,4 +24,8 @@
     <ProjectReference Include="..\TaskManipulator\TaskManipulator.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\TaskManipulator.Api\TaskManipulator.Api.csproj" />
+  </ItemGroup>
 </Project>
