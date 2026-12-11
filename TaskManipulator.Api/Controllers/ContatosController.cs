@@ -1,4 +1,5 @@
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.RegularExpressions;
 using TaskManipulator.Application.DTO;
@@ -24,6 +25,7 @@ public class ContatosController : ControllerBase
         _mapper = mapper;
     }
 
+    [Authorize]
     [HttpGet]
     public async Task<ActionResult<PagedResult<Contatos>>> GetAll(
         [FromQuery] ContatosDTO filtro)
@@ -32,6 +34,7 @@ public class ContatosController : ControllerBase
         return Ok(resultado);
     }
 
+    [Authorize]
     [HttpPost]
     public ActionResult<Contatos> Post(ContatosDTO entity)
     {
@@ -52,6 +55,7 @@ public class ContatosController : ControllerBase
         return Ok(contato);
     }
 
+    [Authorize]
     [HttpPut]
     public ActionResult<Contatos> Put([FromBody] ContatosDTO entity)
     {
@@ -81,6 +85,7 @@ public class ContatosController : ControllerBase
         return contato is null ? NotFound() : Ok(contato);
     }
 
+    [Authorize]
     [HttpDelete]
     public ActionResult<Contatos> Delete(ContatosDTO entity)
     {
