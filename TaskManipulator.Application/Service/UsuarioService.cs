@@ -1,11 +1,6 @@
-﻿using AutoMapper;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using AutoMapper;
+using Microsoft.Extensions.Configuration;
 using System.Linq.Expressions;
-using System.Text;
-using System.Threading.Tasks;
 using TaskManipulator.Application.DTO;
 using TaskManipulator.Application.Interfaces;
 using TaskManipulator.Domain.Entities;
@@ -17,12 +12,12 @@ namespace TaskManipulator.Application.Service
     public class UsuarioService : IUsuarioService
     {
         private readonly IRepository<Usuario> _context;
-        private readonly IMapper _mapper;
+        private readonly IConfiguration _configuration;
 
-        public UsuarioService(IRepository<Usuario> context, IMapper mapper)
+        public UsuarioService(IRepository<Usuario> context, IMapper mapper, IConfiguration configuration)
         {
             _context = context;
-            _mapper = mapper;
+            _configuration = configuration;
         }
 
         public UsuarioDTO Get(Expression<Func<UsuarioDTO, bool>> predicate)
@@ -37,16 +32,24 @@ namespace TaskManipulator.Application.Service
 
         public void Post(UsuarioDTO entity)
         {
-            var user = _context.Get(C => C.Nome == entity.Nome);
-
+            var user = _context.Get(c => c.Nome == entity.Nome);
             if (user is not null)
                 throw new UsuarioJaExisteException("Já existe um usuário com este nome.");
 
-            var pepper = "cH/KDWFobFSu1Dz+DoR4yZLnF6rZlXmR26bxKoskTZs="; // Replace with your actual pepper value    
+            var pepper = PasswordHarsher.GetConfiguredPepper(_configuration);
             var (salt, hash) = PasswordHarsher.HashPassword(entity.Senha, pepper);
-            var NewUser = new Usuario() { Id = 0, Nome = entity.Nome, Senha = hash, DatAtl = DateTime.Now, DatCri = DateTime.Now, Status = true, Salt = salt };
+            var newUser = new Usuario
+            {
+                Id = 0,
+                Nome = entity.Nome,
+                Senha = hash,
+                DatAtl = DateTime.Now,
+                DatCri = DateTime.Now,
+                Status = true,
+                Salt = salt
+            };
 
-            _context.Post(NewUser);
+            _context.Post(newUser);
             _context.Commit();
         }
     }

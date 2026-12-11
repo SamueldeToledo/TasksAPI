@@ -1,19 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 
 namespace TaskManipulator.Infraestructure.Security
 {
     public class PasswordHarsher
     {
-        private const int SaltSize = 16;       // 128 bits
-        private const int HashSize = 32;       // 256 bits
+        public const string PepperConfigurationKey = "PasswordSecurity:Pepper";
+
+        private const int SaltSize = 16;
+        private const int HashSize = 32;
         private const int Iterations = 600_000;
 
-        public static (string Salt, string Hash) HashPassword(
-            string password,
-            string pepper)
+        public static string GetConfiguredPepper(IConfiguration configuration)
+        {
+            var pepper = configuration[PepperConfigurationKey];
+            if (string.IsNullOrWhiteSpace(pepper))
+                throw new InvalidOperationException($"Configuration value '{PepperConfigurationKey}' is required.");
+
+            return pepper;
+        }
+
+        public static (string Salt, string Hash) HashPassword(string password, string pepper)
         {
             byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
             byte[] passwordBytes = Encoding.UTF8.GetBytes(password + pepper);
@@ -25,9 +34,7 @@ namespace TaskManipulator.Infraestructure.Security
                 HashAlgorithmName.SHA256,
                 HashSize);
 
-            return (
-                Convert.ToBase64String(salt),
-                Convert.ToBase64String(hash));
+            return (Convert.ToBase64String(salt), Convert.ToBase64String(hash));
         }
 
         public static bool VerifyPassword(
