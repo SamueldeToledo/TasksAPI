@@ -1,17 +1,11 @@
-﻿using TaskManipulator.CrossCutting.Interface;
+using TaskManipulator.CrossCutting.Interface;
 using TaskManipulator.Domain.Entities;
 using TaskManipulator.Domain.Interfaces;
-using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Security.Claims;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace TaskManipulator.CrossCutting.Jwt
 {
@@ -28,51 +22,56 @@ namespace TaskManipulator.CrossCutting.Jwt
 
         public UsuarioToken GenerateToken(Usuario entity)
         {
-            var Claims = new ClaimsPrincipal();
-            if (IsValidUser(entity.Nome!, entity.Senha!))
+            var username = entity.Nome;
+            var password = entity.Senha;
+
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+                return new UsuarioToken();
+
+            var usuarioDados = _context.GetLogin(username, password);
+            if (usuarioDados is null)
+                return new UsuarioToken();
+
+            var claims = new[]
             {
+                new Claim(JwtRegisteredClaimNames.Sub, username),
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            };
 
-                var claims = new[]
-                {
-                 new Claim(JwtRegisteredClaimNames.Sub, entity.Nome!),
-                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-                 };
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(GetRequiredConfiguration("Jwt:Key")));
+            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-                // Configura a chave e o algoritmo de assinatura do token
-                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
-                var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var token = new JwtSecurityToken(
+                issuer: GetRequiredConfiguration("Jwt:Issuer"),
+                audience: GetRequiredConfiguration("Jwt:Audience"),
+                claims: claims,
+                expires: DateTime.Now.AddHours(3),
+                signingCredentials: credentials);
 
-                // Cria o token
-                var token = new JwtSecurityToken(
-                 issuer: _configuration["Jwt:Issuer"],
-                 audience: _configuration["Jwt:Audience"],
-                 claims: claims,
-                 expires: DateTime.Now.AddHours(3),
-                 signingCredentials: creds
-                 );
-
-                // Retorna o token JWT em formato string
-                var usuarioDados = _context.GetLogin(entity.Nome, entity.Senha);
-                return new UsuarioToken()
-                {
-                    Id= usuarioDados.Id,
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
-                    Nome = entity.Nome,
-                };
-            }
-            return new UsuarioToken();
+            return new UsuarioToken
+            {
+                Id = usuarioDados.Id,
+                Token = new JwtSecurityTokenHandler().WriteToken(token),
+                Nome = username
+            };
         }
 
         public bool IsValidUser(string username, string password)
         {
-            if (username != string.Empty && password != string.Empty && username != null && password != null)
-                if (_context.GetLogin(username, password) is not null)
-                    return true;
-
-                else return false;
-
-            else
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
                 return false;
+
+            return _context.GetLogin(username, password) is not null;
+        }
+
+        private string GetRequiredConfiguration(string key)
+        {
+            var value = _configuration[key];
+            if (string.IsNullOrWhiteSpace(value))
+                throw new InvalidOperationException($"A configuração obrigatória '{key}' não foi definida.");
+
+            return value;
         }
     }
 }

@@ -101,7 +101,7 @@ public sealed class ContatosService : IContatosService
         foreach (var filtro in filtros)
         {
             var contato = _repository.Get(BuildFilter(filtro));
-            _repository.Delete(contato);
+            _repository.Delete(contato!);
             contatos.Add(contato!);
         }
 

@@ -22,8 +22,6 @@
     <ProjectReference Include="..\TaskManipulator.Application\TaskManipulator.Application.csproj" />
     <ProjectReference Include="..\TaskManipulator.CrossCutting\TaskManipulator.CrossCutting.csproj" />
     <ProjectReference Include="..\TaskManipulator\TaskManipulator.Domain.csproj" />
-    <ProjectReference Include="..\TaskManipulator.Application\TaskManipulator.Application.csproj" />
-    <ProjectReference Include="..\TaskManipulator.CrossCutting\TaskManipulator.CrossCutting.csproj" />
   </ItemGroup>
 
 </Project>

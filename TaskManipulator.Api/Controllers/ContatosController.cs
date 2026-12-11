@@ -62,10 +62,10 @@ public class ContatosController : ControllerBase
         bool emailValido = Regex.IsMatch(entity.Email ?? string.Empty, emailRegex);
         bool telefoneValido = Regex.IsMatch(entity.Telefone ?? string.Empty, telefoneRegex);
 
-        if (!emailValido)
+        if (!emailValido && !string.IsNullOrEmpty(entity.Email))
             return BadRequest("O E-mail informado é inválido.");
 
-        if (!telefoneValido)
+        if (!telefoneValido && !string.IsNullOrEmpty(entity.Telefone))
             return BadRequest("O Telefone informado é inválido.");
 
         if (!entity.Id.HasValue || entity.Id.Value <= 0)

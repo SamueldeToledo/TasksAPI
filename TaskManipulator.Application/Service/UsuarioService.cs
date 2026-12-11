@@ -27,7 +27,7 @@ namespace TaskManipulator.Application.Service
                 throw new UsuarioJaExisteException("Já existe um usuário com este nome.");
 
             var pepper = PasswordHarsher.GetConfiguredPepper(_configuration);
-            var (salt, hash) = PasswordHarsher.HashPassword(entity.Senha, pepper);
+            var (salt, hash) = PasswordHarsher.HashPassword(entity.Senha!, pepper);
             var newUser = new Usuario
             {
                 Id = 0,
