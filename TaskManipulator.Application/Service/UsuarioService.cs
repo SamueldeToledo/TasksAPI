@@ -37,7 +37,7 @@ namespace TaskManipulator.Application.Service
 
         public void Post(UsuarioDTO entity)
         {
-            var user = _context.Get(C=> C.Nome == entity.Nome);
+            var user = _context.Get(C => C.Nome == entity.Nome);
 
             if (user is not null)
                 throw new UsuarioJaExisteException("Já existe um usuário com este nome.");
@@ -49,19 +49,5 @@ namespace TaskManipulator.Application.Service
             _context.Post(NewUser);
             _context.Commit();
         }
-
-        //public void Put(UsuarioDTO entity)
-        //{
-        //    var UpdateUser = new Usuario() { Id = entity.Id, Nome = entity.Nome, Senha = entity.Senha, DatAtl = DateTime.Now, DatCri = DateTime.Now, Status = true };
-        //    _context.Put(UpdateUser);
-        //    _context.Commit();
-        //}
-        //public void Delete(Usuario entity)
-        //{
-        //    _context.Delete(entity);
-        //    _context.Commit();
-        //}
-
-
     }
 }

@@ -14,6 +14,7 @@ namespace TaskManipulator.Application.Mappings
         public MappingProfile()
         {
             CreateMap<UsuarioDTO, Usuario>().ReverseMap();
+            CreateMap<ContatosDTO, Contatos>().ReverseMap();
         }
     }
 }

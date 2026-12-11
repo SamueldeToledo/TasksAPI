@@ -1,3 +1,4 @@
+using TaskManipulator.Api.Middleware;
 using TaskManipulator.CrossCutting.Ioc;
 using TaskManipulator.CrossCutting.Jwt;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -45,7 +46,7 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Minha API", Version = "v1" });
 
-    // Configura o esquema de segurança JWT
+    // Configura o esquema de seguranï¿½a JWT
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -56,7 +57,7 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Insira o token JWT com o prefixo 'Bearer ' no campo abaixo.\nExemplo: 'Bearer {seu token}'"
     });
 
-    // Configura o uso do esquema de segurança para todos os endpoints
+    // Configura o uso do esquema de seguranÃ§a para todos os endpoints
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
@@ -81,6 +82,7 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseMiddleware<ExceptionMiddleware>();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -94,3 +96,4 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using TaskManipulator.Application.DTO;
 using TaskManipulator.Application.Interfaces;
 using TaskManipulator.CrossCutting.Interface;
@@ -31,36 +31,19 @@ namespace TaskManipulator.Api.Controllers
         [HttpPost("register")]
         public ActionResult Post(UsuarioDTO entity)
         {
-            try
+            if (string.IsNullOrWhiteSpace(entity.Nome) ||
+                string.IsNullOrWhiteSpace(entity.Senha) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(
+                    entity.Senha,
+                    @"^(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$"))
             {
-                if (entity.Nome == null || entity.Senha == null || entity.Nome == string.Empty || entity.Senha == string.Empty)
-                    return BadRequest("Preencha os campos corretamente!!!");
-
-                if (string.IsNullOrWhiteSpace(entity.Nome) ||
-                    string.IsNullOrWhiteSpace(entity.Senha) ||
-                    !System.Text.RegularExpressions.Regex.IsMatch(
-                        entity.Senha,
-                        @"^(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$"))
-                {
-                    return BadRequest(
-                        "Preencha o nome e informe uma senha com pelo menos 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
-                }
-
-                _service.Post(entity);
-
-                return Ok();
-            }
-            catch (UsuarioJaExisteException ex)
-            {
-                return Conflict(ex.Message );
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, "Ocorreu um erro ao processar a solicitação." );
+                return BadRequest(
+                    "Preencha o nome e informe uma senha com pelo menos 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
             }
 
+            _service.Post(entity);
+            return Ok();
         }
-
         [HttpPost("login")]
         public ActionResult<UsuarioToken> Get(UsuarioDTO entity)
         {
@@ -90,3 +73,4 @@ namespace TaskManipulator.Api.Controllers
         //}
     }
 }
+

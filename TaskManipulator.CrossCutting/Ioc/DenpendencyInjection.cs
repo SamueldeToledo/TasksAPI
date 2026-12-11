@@ -24,8 +24,10 @@ namespace TaskManipulator.CrossCutting.Ioc
             services.AddScoped<IUsuario, UsuarioRepositoy>();
             services.AddScoped<ITokenService, TokenService>();
             services.AddScoped<IUsuarioService, UsuarioService>();
+            services.AddScoped<IContatosService, ContatosService>();
             services.AddAutoMapper(cfg => cfg.AddMaps(typeof(MappingProfile).Assembly));
             return services;
         }
     }
 }
+

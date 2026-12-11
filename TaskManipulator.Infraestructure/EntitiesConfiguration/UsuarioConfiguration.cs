@@ -15,11 +15,11 @@ namespace TaskManipulator.Infraestructure.EntitiesConfiguration
         {
             builder.ToTable("TB_USUARIO");
             builder.HasKey(f => f.Id);
-            builder.Property(f => f.Nome).HasColumnName("NOME");
-            builder.Property(f => f.Senha).HasColumnName("SENHA");
-            builder.Property(f => f.Salt).HasColumnName("SALT");
-            builder.Property(f => f.DatCri).HasColumnName("DATACRI");
-            builder.Property(f => f.DatAtl).HasColumnName("DATATL");
+            builder.Property(f => f.Nome).HasColumnName("NOME").HasAnnotation("Description", "Nome do usuário").IsRequired();
+            builder.Property(f => f.Senha).HasColumnName("SENHA").HasAnnotation("Description", "Senha do usuário").IsRequired();
+            builder.Property(f => f.Salt).HasColumnName("SALT").HasAnnotation("Description", "Salt da senha").IsRequired();
+            builder.Property(f => f.DatCri).HasColumnName("DATACRI").HasAnnotation("Description", "Data de criação do usuário");
+            builder.Property(f => f.DatAtl).HasColumnName("DATATL").HasAnnotation("Description", "Data de atualização do usuário");
         }
     }
 }

@@ -16,6 +16,7 @@ namespace TaskManipulator.Infraestructure.Context
         {  }
 
         public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<Contatos> Contatos { get; set; }
 
 
         //aqui a gente aplica as configurações da entidade, o seu mapeamento com as colunas no banco

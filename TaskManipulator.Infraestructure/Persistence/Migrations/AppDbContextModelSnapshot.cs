@@ -22,6 +22,47 @@ namespace TaskManipulator.Infraestructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("TaskManipulator.Domain.Entities.Contatos", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DatAlt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DATATL")
+                        .HasAnnotation("Description", "Data de atualização do contato");
+
+                    b.Property<DateTime>("DatCri")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DATACRI")
+                        .HasAnnotation("Description", "Data de criação do contato");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("EMAIL")
+                        .HasAnnotation("Description", "Email do contato");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("NOME")
+                        .HasAnnotation("Description", "Nome do contato");
+
+                    b.Property<string>("Telefone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("TELEFONE")
+                        .HasAnnotation("Description", "Telefone do contato");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TB_CONTATOS", (string)null);
+                });
+
             modelBuilder.Entity("TaskManipulator.Domain.Entities.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -32,24 +73,31 @@ namespace TaskManipulator.Infraestructure.Persistence.Migrations
 
                     b.Property<DateTime>("DatAtl")
                         .HasColumnType("datetime2")
-                        .HasColumnName("DATATL");
+                        .HasColumnName("DATATL")
+                        .HasAnnotation("Description", "Data de atualização do usuário");
 
                     b.Property<DateTime>("DatCri")
                         .HasColumnType("datetime2")
-                        .HasColumnName("DATACRI");
+                        .HasColumnName("DATACRI")
+                        .HasAnnotation("Description", "Data de criação do usuário");
 
                     b.Property<string>("Nome")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)")
-                        .HasColumnName("NOME");
+                        .HasColumnName("NOME")
+                        .HasAnnotation("Description", "Nome do usuário");
 
                     b.Property<string>("Salt")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
-                        .HasColumnName("SALT");
+                        .HasColumnName("SALT")
+                        .HasAnnotation("Description", "Salt da senha");
 
                     b.Property<string>("Senha")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)")
-                        .HasColumnName("SENHA");
+                        .HasColumnName("SENHA")
+                        .HasAnnotation("Description", "Senha do usuário");
 
                     b.Property<bool>("Status")
                         .HasColumnType("bit");
